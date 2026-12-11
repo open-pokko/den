@@ -1,0 +1,18 @@
+services:
+  den:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Only this machine. Remove "127.0.0.1:" to reach it from your network.
+      - "127.0.0.1:7777:7777"
+    volumes:
+      - den-notes:/notes
+    environment:
+      # The password. Put DEN_TOKEN=... in a .env file next to this one.
+      - DEN_TOKEN=${DEN_TOKEN:?set DEN_TOKEN, 16 characters or more}
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 64m
+
+volumes:
+  den-notes:
