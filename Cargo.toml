@@ -1,0 +1,17 @@
+[package]
+name = "pokko-den"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A shared memory for your Poks: plain Markdown notes, linked together"
+
+[dependencies]
+serde_json = "1"
+tiny_http = "0.12"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "unwind"
+strip = true
