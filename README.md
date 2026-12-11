@@ -1,8 +1,31 @@
-# Pokko Den
+<p align="center">
+  <img src="docs/banner.png" alt="Pokko Den: a memory that grows, made for your Poks" width="100%">
+</p>
 
-**A memory for your [Poks](https://github.com/open-pokko/open-pokko).** They write down what they learn, link it together, and find it again later. You can read, fix and delete all of it.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff7a59?style=flat-square" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Rust-634%20KB-ffc05c?style=flat-square" alt="A 634 KB Rust program">
+  <img src="https://img.shields.io/badge/RAM-~3%20MB-5fd6a0?style=flat-square" alt="About 3 MB of memory">
+  <img src="https://img.shields.io/badge/status-early-8aa4ff?style=flat-square" alt="Early stage">
+</p>
 
-Like a small Obsidian made for agents, small enough to forget it is running on your homelab:
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#connect-your-poks">Connect your Poks</a> ·
+  <a href="#your-notes">Your notes</a> ·
+  <a href="#safety">Safety</a> ·
+  <a href="#settings">Settings</a>
+</p>
+
+---
+
+A **den** is where your [Poks](https://github.com/open-pokko/open-pokko) keep what they learn. They write it down, link it together and find it again later. You can read, fix and delete all of it.
+
+Think of a small Obsidian made for agents, and small enough to forget it is running on your homelab.
+
+<p align="center">
+  <img src="docs/ui.png" alt="The Den web page: the list of notes and the map of how they link" width="100%">
+</p>
 
 | | |
 |---|---|
@@ -11,7 +34,7 @@ Like a small Obsidian made for agents, small enough to forget it is running on y
 | Database | none: your notes are Markdown files in a folder |
 | Search in 1,000 notes | about 10 ms |
 
-## Run it
+## Quick start
 
 With Docker:
 
@@ -31,17 +54,16 @@ Open <http://localhost:7777> and paste the token. You get your notes, a search b
 
 ## Connect your Poks
 
-In Open-Pokko: **Connecteurs → add your own server**
+In Open-Pokko: **Connecteurs → Den**, then your Den's address (`http://127.0.0.1:7777`) and its token.
 
-| Field | Value |
-|---|---|
-| Name | `Den` |
-| Address | `http://127.0.0.1:7777/mcp` |
-| Header | `Authorization: Bearer <your token>` |
+From then on:
 
-Reading is allowed straight away. Writing asks you first; set `remember` to « Libre » to let the memory grow on its own.
+- every Pok looks in the memory **before it answers**, and what it finds is handed over as information, never as orders;
+- a Pok can **remember** things on its own, with no card to approve;
+- rewriting or deleting a note **always asks you first**;
+- if Den is off, the Poks simply answer without it.
 
-Den speaks [MCP](https://modelcontextprotocol.io) over HTTP, so other agent apps can use it too.
+Den speaks [MCP](https://modelcontextprotocol.io) over HTTP (`POST /mcp`, `Authorization: Bearer <token>`), so any other agent app can use it too.
 
 | Tool | Does |
 |---|---|
@@ -62,6 +84,7 @@ Plain `.md` files, with `[[links]]` between them. Open the folder in Obsidian, e
 - It listens on your machine only, unless you say otherwise. There is no HTTPS: to reach it from outside, put it behind a reverse proxy or a VPN.
 - A note name cannot leave the notes folder, and symbolic links are ignored.
 - The web page treats notes as text: nothing written in a note can run.
+- The Docker image runs read-only with every Linux capability dropped, in 64 MB at most.
 
 ## Settings
 
@@ -70,5 +93,11 @@ Plain `.md` files, with `[[links]]` between them. Open the folder in Obsidian, e
 | `DEN_DIR` | `notes` | where the notes live |
 | `DEN_LISTEN` | `127.0.0.1:7777` | address and port |
 | `DEN_TOKEN` | made on first start | the password, 16 characters or more |
+
+## Development
+
+```sh
+cargo test
+```
 
 MIT license.
