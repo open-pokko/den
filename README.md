@@ -107,4 +107,10 @@ Plain `.md` files, with `[[links]]` between them. Open the folder in Obsidian, e
 cargo test
 ```
 
-MIT license.
+## Contributing
+
+Issues and pull requests are welcome: start with the [guide](https://github.com/open-pokko/.github/blob/main/CONTRIBUTING.md). Found a security problem? [Report it privately](https://github.com/open-pokko/.github/blob/main/SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
