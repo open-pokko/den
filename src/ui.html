@@ -2,61 +2,122 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0B0B0D">
 <title>Pokko Den</title>
 <style>
-  :root { --bg: #17110f; --panel: #221a17; --edge: #3a2d27; --ink: #f8ece2; --soft: #b9a79b; --brand: #ff7a59; }
-  * { box-sizing: border-box; }
-  body { margin: 0; height: 100dvh; display: grid; grid-template-columns: 270px 1fr; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-rounded, system-ui, sans-serif; }
-  aside { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-right: 2px solid var(--edge); min-height: 0; }
-  h1 { margin: 0; font-size: 22px; } h1 span { color: var(--brand); }
-  input, textarea { width: 100%; background: var(--panel); color: var(--ink); border: 2px solid var(--edge); border-radius: 14px; padding: 9px 13px; font: inherit; }
-  input:focus, textarea:focus { outline: none; border-color: var(--brand); }
-  button { background: var(--panel); color: var(--ink); border: 2px solid var(--edge); border-radius: 999px; padding: 7px 16px; font: inherit; font-weight: 600; cursor: pointer; }
-  button:hover { border-color: var(--brand); }
-  button.main { background: var(--brand); border-color: var(--brand); color: #2b1d16; }
-  #list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
-  #list button { text-align: left; border-radius: 10px; border-color: transparent; background: none; font-weight: 500; }
-  #list button:hover, #list button.on { background: var(--panel); border-color: var(--edge); }
-  #list small { display: block; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  main { position: relative; min-width: 0; min-height: 0; }
-  canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
-  #editor, #lock { position: absolute; inset: 0; background: var(--bg); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  #editor textarea { flex: 1; resize: none; font-family: ui-monospace, monospace; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .row h2 { margin: 0 auto 0 0; font-size: 19px; overflow-wrap: anywhere; }
-  #from { color: var(--soft); } #from button { padding: 2px 10px; margin-left: 4px; }
-  #lock { justify-content: center; align-items: center; } #lock form { width: min(420px, 100%); display: flex; flex-direction: column; gap: 10px; }
-  #message { color: var(--brand); min-height: 1.5em; margin: 0; }
+  /* Les mêmes couleurs qu’Open-Pokko (web/app/globals.css). */
+  @font-face { font-family: Geist; src: url("/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { color-scheme: dark; --bg: #0b0b0d; --side: #111114; --surface: #18181c; --on: #26262b; --line: #222226; --line-2: #35353b; --ink: #f4f4f5; --soft: #a1a1aa; --faint: #85858f; --red: #f87171; }
+  * { box-sizing: border-box; margin: 0; }
+  body { height: 100dvh; display: grid; grid-template-columns: 280px 1fr; background: var(--bg); color: var(--ink); font: 14px/1.5 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   [hidden] { display: none !important; }
-  @media (max-width: 640px) { body { grid-template-columns: 1fr; grid-template-rows: 42% 58%; } aside { border: 0; border-bottom: 2px solid var(--edge); } }
-</style>
+  svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  h1 { flex: 1; font-size: 17px; font-weight: 600; letter-spacing: -.03em; } h1 span { color: var(--faint); }
+  h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  input, textarea { width: 100%; background: var(--surface); color: var(--ink); border: 1px solid #2c2c32; border-radius: 12px; padding: 0 14px; height: 40px; font: inherit; outline: none; }
+  input:focus { border-color: var(--soft); box-shadow: 0 0 0 3px rgb(161 161 170 / .18); }
+  ::placeholder { color: var(--faint); opacity: 1; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 14px; font: inherit; font-weight: 500; color: var(--ink); background: none; border: 1px solid var(--line-2); border-radius: 99px; cursor: pointer; white-space: nowrap; transition: background .12s, color .12s; }
+  button:hover { background: var(--on); }
+  button:disabled { opacity: .4; cursor: default; }
+  :focus-visible { outline: 2px solid var(--soft); outline-offset: 2px; }
+  input:focus-visible, textarea:focus-visible { outline: none; }
+  button.main { background: var(--ink); border-color: var(--ink); color: #09090b; } button.main:not(:disabled):hover { background: #dddde0; }
+  button.danger { background: var(--red); border-color: var(--red); color: #1b0707; } button.danger:hover { background: #fa8c8c; }
+  button.icon { flex: none; width: 34px; padding: 0; border-color: transparent; color: var(--soft); } button.icon:hover { color: var(--ink); }
+
+  aside { display: flex; flex-direction: column; min-height: 0; background: var(--side); border-right: 1px solid var(--line); }
+  aside header { display: flex; align-items: center; height: 56px; padding: 0 10px 0 16px; }
+  .search { position: relative; margin: 0 10px 8px; } .search svg { position: absolute; left: 12px; top: 10px; width: 16px; height: 16px; color: var(--faint); pointer-events: none; }
+  .search input { height: 36px; padding-left: 36px; }
+  #search::-webkit-search-cancel-button { filter: grayscale(1) brightness(1.4); }
+  nav { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  #list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 0 10px 12px; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  .item { display: block; flex: none; width: 100%; height: auto; padding: 8px 12px; text-align: left; border: 0; border-radius: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .item.on { background: var(--on); }
+  .item small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #map { display: flex; justify-content: flex-start; gap: 12px; width: auto; margin: 0 10px; padding: 10px 12px; flex: none; }
+  #map svg { color: var(--soft); } #count { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--faint); }
+  .label { padding: 14px 22px 6px; font-size: 12px; color: var(--faint); }
+  .none { padding: 24px 12px; text-align: center; color: var(--faint); }
+
+  main { position: relative; min-width: 0; min-height: 0; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #editor, #lock { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; }
+  #editor header { display: flex; align-items: center; gap: 8px; height: 56px; flex: none; padding: 0 14px 0 24px; border-bottom: 1px solid var(--line); }
+  #editor h2 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #editor h2 span { color: var(--faint); font-weight: 400; }
+  #back { display: none; margin-left: -12px; }
+  #message { color: var(--soft); font-size: 13px; } #message.bad { color: var(--red); }
+  textarea { flex: 1; resize: none; height: auto; border: 0; border-radius: 0; background: none; padding: 28px max(24px, calc(50% - 340px)); font-size: 15px; line-height: 1.65; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  #links { flex: none; display: grid; gap: 8px; padding: 14px max(24px, calc(50% - 340px)) 20px; max-height: 34%; overflow-y: auto; }
+  #links div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } #links span { width: 64px; font-size: 13px; color: var(--faint); }
+  #links button { height: 28px; padding: 0 12px; font-size: 13px; color: var(--soft); border-color: var(--line); } #links button:hover { color: var(--ink); }
+
+  #lock { position: fixed; z-index: 2; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  #lock form { width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; }
+  #lock h2 { margin-top: 20px; font-size: 26px; letter-spacing: -.025em; } #lock p { margin: 10px 0 24px; font-size: 15px; color: var(--soft); text-wrap: balance; }
+  #lock input { height: 44px; border-radius: 14px; } #lock button { height: 44px; width: 100%; margin-top: 14px; font-size: 15px; } #lock .pok { width: 88px; height: 88px; stroke: none; }
+  code { font: 13px ui-monospace, monospace; color: var(--ink); }
+  #wrong { min-height: 0 !important; margin: 10px 0 0 !important; font-size: 13px !important; color: var(--red) !important; } #wrong:empty { display: none; }
+
+  dialog { margin: auto; width: min(400px, calc(100vw - 32px)); padding: 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 24px; box-shadow: 0 16px 40px rgb(0 0 0 / .5); }
+  dialog::backdrop { background: rgb(0 0 0 / .6); }
+  dialog h2 { font-size: 17px; } dialog p { margin-top: 8px; color: var(--soft); } dialog input { margin-top: 16px; background: var(--bg); }
+  dialog div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+
+  .back-map { display: none; position: absolute; top: 11px; left: 10px; }
+  #editor { z-index: 1; }
+
+  @media (max-width: 720px) {
+    body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); } aside { border: 0; }
+    main { display: none; } body.reading aside { display: none; } body.reading main { display: block; }
+    #back { display: inline-flex; } #editor header { padding-left: 20px; } input, textarea { font-size: 16px; }
+    .back-map { display: inline-flex; }
+  }
+  </style>
+<svg hidden>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="15" cy="18" r="2.5"/><path d="m8.5 6.6 7-1.2M7.5 9l6 7M17.5 7.5l-2 8"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></symbol>
+</svg>
 <aside>
-  <h1>pokko<span>den</span></h1>
-  <input id="search" type="search" placeholder="Chercher…" aria-label="Chercher">
-  <div class="row"><button id="new">Nouvelle note</button><button id="map">Carte</button></div>
-  <div id="list"></div>
+  <header><h1 aria-label="Pokko Den"><span>pokko-</span>den</h1><button id="new" class="icon" aria-label="Nouvelle note" title="Nouvelle note"><svg><use href="#i-plus"/></svg></button></header>
+  <div class="search"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher dans les notes"></div>
+  <nav aria-label="Notes">
+    <button id="map" class="item"><svg><use href="#i-map"/></svg>Carte<span id="count"></span></button>
+    <p class="label" id="label">Notes</p>
+    <div id="list"></div>
+  </nav>
 </aside>
 <main>
+  <button class="icon back-map" aria-label="Retour aux notes"><svg><use href="#i-back"/></svg></button>
   <canvas id="graph" aria-label="Carte des notes"></canvas>
   <section id="editor" hidden>
-    <div class="row"><h2 id="title"></h2><button id="delete">Supprimer</button><button id="save" class="main">Enregistrer</button></div>
-    <textarea id="text" aria-label="Contenu de la note"></textarea>
-    <div id="from"></div>
-    <p id="message" role="status"></p>
-  </section>
-  <section id="lock" hidden>
-    <form><h2>Ouvre ta tanière</h2><p>Colle le jeton : il est dans le fichier <code>.token</code>, à côté de tes notes.</p><input id="token" type="password" aria-label="Jeton" required><button class="main">Entrer</button></form>
+    <header><button id="back" class="icon" aria-label="Retour aux notes"><svg><use href="#i-back"/></svg></button><h2 id="title"></h2><span id="message" role="status"></span><button id="delete" class="icon" aria-label="Supprimer" title="Supprimer"><svg><use href="#i-trash"/></svg></button><button id="save" class="main" title="Ctrl + S">Enregistrer</button></header>
+    <textarea id="text" aria-label="Contenu de la note" placeholder="Écris en Markdown. Pour citer une autre note : [[son nom]]"></textarea>
+    <div id="links"></div>
   </section>
 </main>
+<section id="lock" hidden>
+  <form>
+    <svg class="pok" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14c26 0 42 18 42 42 0 23-16 34-42 34S8 79 8 56c0-24 16-42 42-42Z" fill="#FF6B4A"/><path d="M50 15c0-8 5-12 12-12-1 8-5 12-12 12Z" fill="#FF6B4A"/><g fill="#161210"><ellipse cx="35" cy="50" rx="5" ry="8"/><ellipse cx="65" cy="50" rx="5" ry="8"/></g><path d="M42 66q8 8 16 0" fill="none" stroke="#161210" stroke-width="4.5"/></svg>
+    <h2>Ouvre ta tanière</h2><p>Colle le jeton : il est dans le fichier <code>.token</code>, à côté de tes notes.</p>
+    <input id="token" type="password" aria-label="Jeton" placeholder="Jeton" autocomplete="current-password" required><p id="wrong" role="alert"></p><button class="main">Entrer</button>
+  </form>
+</section>
+<dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><input id="ask-name" aria-label="Nom de la note" placeholder="projets/Potager" autocomplete="off"><div><button type="button" id="ask-no">Annuler</button><button id="ask-yes" value="yes"></button></div></form></dialog>
 <script>
 const $ = (id) => document.getElementById(id);
 let token = localStorage.getItem("den-token") ?? "";
 let graph = { notes: [], links: [] };
-let open = null;
+let open = null, saved = "";
 
 async function api(path, method = "GET", body) {
   const response = await fetch("/api/" + path, { method, headers: { Authorization: "Bearer " + token }, body: body && JSON.stringify(body) });
-  if (response.status === 401) { $("lock").hidden = false; throw new Error("jeton"); }
+  if (response.status === 401) { $("lock").hidden = false; $("token").focus(); throw new Error("Ce jeton n’est pas le bon."); }
   const json = await response.json();
   if (!response.ok) throw new Error(json.error);
   return json;
@@ -72,24 +133,80 @@ function button(label, onclick, detail) {
   return b;
 }
 
+// « projects/Open-Pokko » : le nom d’abord, le dossier en dessous.
+const short = (name) => name.split("/").pop();
+const folder = (name) => name.split("/").slice(0, -1).join(" / ");
+
+function row(name, detail) {
+  const b = button(short(name), () => show(name), detail || folder(name));
+  b.className = "item";
+  b.title = name;
+  if (name === open) { b.classList.add("on"); b.setAttribute("aria-current", "true"); }
+  return b;
+}
+
 async function list() {
   const query = $("search").value.trim();
   const items = query ? await api("search?q=" + encodeURIComponent(query)) : graph.notes.map((name) => ({ name }));
-  $("list").replaceChildren(...items.map((n) => { const b = button(n.name, () => show(n.name), n.excerpt); b.classList.toggle("on", n.name === open); return b; }));
+  if (query !== $("search").value.trim()) return; // une frappe plus récente a pris la suite
+  $("label").textContent = query ? (items.length ? "Résultats" : "") : "Notes";
+  $("list").replaceChildren(...items.map((n) => row(n.name, n.excerpt)));
+  if (!items.length) { const p = document.createElement("p"); p.className = "none"; p.textContent = query ? "Aucune note ne parle de ça." : "Aucune note pour l’instant."; $("list").append(p); }
+  $("count").textContent = graph.notes.length || "";
+  $("map").classList.toggle("on", open === null);
+}
+
+// Une question dans une fenêtre. Rend le texte saisi, true, ou null si on annule.
+function ask({ title, text, yes, danger, input }) {
+  const box = $("ask");
+  $("ask-title").textContent = title;
+  $("ask-text").textContent = text;
+  $("ask-yes").textContent = yes;
+  $("ask-yes").className = danger ? "danger" : "main";
+  $("ask-name").hidden = !input;
+  $("ask-name").required = !!input;
+  $("ask-name").value = "";
+  box.returnValue = "";
+  box.showModal();
+  if (input) $("ask-name").focus();
+  return new Promise((done) => box.addEventListener("close", () => done(box.returnValue !== "yes" ? null : input ? $("ask-name").value.trim() || null : true), { once: true }));
+}
+$("ask-no").onclick = () => $("ask").close();
+
+const dirty = () => open !== null && $("text").value !== saved;
+const leave = async () => !dirty() || (await ask({ title: "Quitter sans enregistrer ?", text: "Tes changements dans cette note seront perdus.", yes: "Quitter", danger: true }));
+
+function say(text, bad) { $("message").textContent = text; $("message").classList.toggle("bad", !!bad); }
+
+function chips(label, names) {
+  const line = document.createElement("div"), title = document.createElement("span");
+  title.textContent = label;
+  line.append(title, ...names.map((n) => button(short(n), () => show(n))));
+  return line;
 }
 
 async function show(name) {
+  if (!(await leave())) return;
   const note = await api(named(name));
   open = note.name;
-  $("title").textContent = note.name;
+  const path = document.createElement("span");
+  path.textContent = folder(open) && folder(open) + " / ";
+  $("title").replaceChildren(path, short(open));
   $("text").value = note.text;
-  $("message").textContent = "";
-  $("from").replaceChildren(...(note.linkedFrom.length ? ["Cité par :", ...note.linkedFrom.map((n) => button(n, () => show(n)))] : []));
+  saved = $("text").value;
+  $("text").scrollTop = 0;
+  say("");
+  $("save").disabled = true;
+  const cites = [...new Set(graph.links.filter(([from]) => from === open).map(([, to]) => to))];
+  $("links").replaceChildren(...(cites.length ? [chips("Cite", cites)] : []), ...(note.linkedFrom.length ? [chips("Cité par", note.linkedFrom)] : []));
+  $("links").hidden = !$("links").children.length;
   $("editor").hidden = false;
+  document.body.classList.add("reading");
   list();
 }
 
-function map() { open = null; $("editor").hidden = true; list(); draw(); }
+function close() { open = null; $("editor").hidden = true; document.body.classList.remove("reading"); list(); draw(); }
+async function map() { if (!(await leave())) return; close(); document.body.classList.add("reading"); draw(); }
 
 async function load() {
   graph = await api("graph");
@@ -99,15 +216,22 @@ async function load() {
 }
 
 // La carte : les notes liées s'attirent, les autres se repoussent.
-const canvas = $("graph"), points = new Map();
-let heat = 0;
+const canvas = $("graph"), points = new Map(), near = new Map();
+let heat = 0, hover = null;
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 function layout() {
+  near.clear();
+  for (const name of graph.notes) near.set(name, new Set());
+  for (const [from, to] of graph.links) { near.get(from)?.add(to); near.get(to)?.add(from); }
   graph.notes.forEach((name, i) => { if (!points.has(name)) points.set(name, { x: Math.cos(i * 2.4) * (30 + i * 4), y: Math.sin(i * 2.4) * (30 + i * 4) }); });
   for (const name of points.keys()) if (!graph.notes.includes(name)) points.delete(name);
+  const still = heat > 0;
   heat = 250;
-  requestAnimationFrame(step);
+  // Sans animation, la carte apparaît déjà en place.
+  if (calm.matches) while (heat > 1) step(true);
+  if (!still) requestAnimationFrame(() => step());
 }
-function step() {
+function step(quiet) {
   const all = [...points.values()];
   // Au-delà de quelques centaines de notes, la répulsion coûterait trop cher.
   if (all.length < 600) for (const a of all) for (const b of all) {
@@ -122,9 +246,10 @@ function step() {
     a.x += dx * pull; a.y += dy * pull; b.x -= dx * pull; b.y -= dy * pull;
   }
   for (const p of all) { p.x *= 0.98; p.y *= 0.98; }
+  if (quiet === true) return heat--;
   draw();
   // Elle s'arrête une fois en place : rien ne tourne pour rien.
-  if (--heat > 0) requestAnimationFrame(step);
+  if (--heat > 0) requestAnimationFrame(() => step());
 }
 let view = { scale: 1, x: 0, y: 0 };
 function draw() {
@@ -134,48 +259,72 @@ function draw() {
   c.scale(ratio, ratio);
   const all = [...points.values()];
   const reach = (axis) => Math.max(60, ...all.map((p) => Math.abs(p[axis])));
-  view = { scale: Math.min(1.6, (w / 2 - 80) / reach("x"), (h / 2 - 50) / reach("y")), x: w / 2, y: h / 2 };
+  view = { scale: Math.min(2.4, (w / 2 - 80) / reach("x"), (h / 2 - 50) / reach("y")), x: w / 2, y: h / 2 };
   const at = (p) => [view.x + p.x * view.scale, view.y + p.y * view.scale];
-  c.strokeStyle = "#4d3c34"; c.lineWidth = 1.5;
+  // La note survolée et ses voisines restent claires, le reste s’efface.
+  const lit = (name) => !hover || name === hover || near.get(hover)?.has(name);
   for (const [from, to] of graph.links) {
     if (!points.has(from) || !points.has(to)) continue;
+    const on = hover && (from === hover || to === hover);
+    c.strokeStyle = on ? "#a1a1aa" : "#3a3a41"; c.lineWidth = 1;
     c.beginPath(); c.moveTo(...at(points.get(from))); c.lineTo(...at(points.get(to))); c.stroke();
   }
-  c.font = "13px system-ui"; c.textAlign = "center";
+  c.font = "500 12px Geist, system-ui"; c.textAlign = "center";
   for (const [name, p] of points) {
-    const [x, y] = at(p), size = 5 + Math.min(9, graph.links.filter((l) => l.includes(name)).length * 1.5);
-    c.fillStyle = "#ff7a59"; c.beginPath(); c.arc(x, y, size, 0, 7); c.fill();
-    if (all.length < 150) { c.fillStyle = "#f8ece2"; c.fillText(name.split("/").pop(), x, y + size + 15); }
+    const [x, y] = at(p), size = 4 + Math.min(8, (near.get(name)?.size ?? 0) * 1.5);
+    c.globalAlpha = lit(name) ? 1 : 0.25;
+    c.fillStyle = name === hover ? "#ff6b4a" : "#f4f4f5"; c.beginPath(); c.arc(x, y, size, 0, 7); c.fill();
+    if (all.length < 150 || (hover && lit(name))) { c.fillStyle = name === hover ? "#f4f4f5" : "#a1a1aa"; c.fillText(short(name), x, y + size + 16); }
   }
-  if (!all.length) { c.fillStyle = "#b9a79b"; c.fillText("Aucune note pour l’instant.", w / 2, h / 2); }
+  c.globalAlpha = 1;
+  if (!all.length) { c.fillStyle = "#85858f"; c.font = "14px Geist, system-ui"; c.fillText("Aucune note pour l’instant.", w / 2, h / 2); }
 }
-canvas.onclick = (e) => {
-  for (const [name, p] of points) if (Math.hypot(view.x + p.x * view.scale - e.offsetX, view.y + p.y * view.scale - e.offsetY) < 16) return show(name);
-};
+function under(e) {
+  for (const [name, p] of points) if (Math.hypot(view.x + p.x * view.scale - e.offsetX, view.y + p.y * view.scale - e.offsetY) < 18) return name;
+  return null;
+}
+canvas.onclick = (e) => { const name = under(e); if (name) show(name); };
+canvas.onpointermove = (e) => { const name = e.pointerType === "touch" ? null : under(e); canvas.style.cursor = name ? "pointer" : ""; if (name !== hover) { hover = name; draw(); } };
+canvas.onpointerleave = () => { if (hover) { hover = null; draw(); } };
 onresize = draw;
+document.fonts?.ready.then(() => draw());
 
 let typing;
 $("search").oninput = () => { clearTimeout(typing); typing = setTimeout(list, 200); };
 $("map").onclick = map;
+$("back").onclick = async () => { if (await leave()) close(); };
+document.querySelector(".back-map").onclick = close;
+$("text").oninput = () => { $("save").disabled = !dirty(); say(""); };
 $("new").onclick = async () => {
-  const name = prompt("Nom de la note");
-  if (!name?.trim()) return;
-  try { await api(named(name)); } catch { try { await api(named(name), "PUT", { text: "" }); } catch (e) { return alert(e.message); } }
-  await load(); show(name);
+  if (!(await leave())) return;
+  saved = $("text").value;
+  const name = await ask({ title: "Nouvelle note", text: "Une barre oblique la range dans un dossier.", yes: "Créer", input: true });
+  if (!name) return;
+  try { await api(named(name)); } catch { try { await api(named(name), "PUT", { text: "" }); } catch (e) { return ask({ title: "La note n’a pas été créée", text: e.message, yes: "D’accord" }); } }
+  await load();
+  await show(name);
+  $("text").focus();
 };
-$("save").onclick = async () => {
-  try { await api(named(open), "PUT", { text: $("text").value }); await load(); await show(open); $("message").textContent = "Enregistré."; }
-  catch (e) { $("message").textContent = e.message; }
-};
+async function save() {
+  if (!dirty()) return;
+  try { await api(named(open), "PUT", { text: $("text").value }); saved = $("text").value; await load(); await show(open); say("Enregistré"); }
+  catch (e) { say(e.message, true); }
+}
+$("save").onclick = save;
+onkeydown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s" && open !== null) { e.preventDefault(); save(); } };
+onbeforeunload = (e) => { if (dirty()) e.preventDefault(); };
 $("delete").onclick = async () => {
-  if (!confirm("Mettre « " + open + " » à la corbeille ?")) return;
-  await api(named(open), "DELETE"); await load(); map();
+  if (!(await ask({ title: `Supprimer « ${short(open)} » ?`, text: "Elle ira dans le dossier .trash, à côté de tes notes.", yes: "Supprimer", danger: true }))) return;
+  await api(named(open), "DELETE");
+  await load();
+  close();
 };
 $("lock").querySelector("form").onsubmit = (e) => {
   e.preventDefault();
   token = $("token").value.trim();
   localStorage.setItem("den-token", token);
-  load().catch(() => {});
+  $("wrong").textContent = "";
+  load().catch((e) => ($("wrong").textContent = e.message));
 };
 load().catch(() => {});
 </script>
