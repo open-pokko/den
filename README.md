@@ -54,7 +54,7 @@ Open <http://localhost:7777> and paste the token. You get your notes, a search b
 
 ## Connect your Poks
 
-In Open-Pokko: **Connecteurs → Den**, then your Den's address (`http://127.0.0.1:7777`) and its token.
+In Open-Pokko: **Connectors → Den**, then your Den's address (`http://127.0.0.1:7777`) and its token.
 
 > [!IMPORTANT]
 > Open-Pokko runs in Docker too? `127.0.0.1` is then its own container. Put both on the same network once, and use **`http://den:7777`** instead:

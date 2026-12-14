@@ -111,13 +111,60 @@
 <dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><input id="ask-name" aria-label="Nom de la note" placeholder="projets/Potager" autocomplete="off"><div><button type="button" id="ask-no">Annuler</button><button id="ask-yes" value="yes"></button></div></form></dialog>
 <script>
 const $ = (id) => document.getElementById(id);
+
+// Français ou anglais, selon le navigateur. Le texte français sert de clé.
+const EN = {
+  "Nouvelle note": "New note",
+  "Rechercher": "Search",
+  "Rechercher dans les notes": "Search the notes",
+  "Carte": "Map",
+  "Retour aux notes": "Back to the notes",
+  "Carte des notes": "Map of the notes",
+  "Supprimer": "Delete",
+  "Enregistrer": "Save",
+  "Contenu de la note": "Text of the note",
+  "Écris en Markdown. Pour citer une autre note : [[son nom]]": "Write in Markdown. To link another note: [[its name]]",
+  "Ouvre ta tanière": "Open your den",
+  "Colle le jeton : il est dans le fichier": "Paste the token: it is in the file",
+  ", à côté de tes notes.": ", next to your notes.",
+  "Jeton": "Token",
+  "Entrer": "Enter",
+  "Nom de la note": "Name of the note",
+  "projets/Potager": "projects/Garden",
+  "Annuler": "Cancel",
+  "Ce jeton n’est pas le bon.": "This isn’t the right token.",
+  "Résultats": "Results",
+  "Aucune note ne parle de ça.": "No note mentions this.",
+  "Aucune note pour l’instant.": "No notes yet.",
+  "Quitter sans enregistrer ?": "Leave without saving?",
+  "Tes changements dans cette note seront perdus.": "Your changes to this note will be lost.",
+  "Quitter": "Leave",
+  "Cite": "Links to",
+  "Cité par": "Linked from",
+  "Une barre oblique la range dans un dossier.": "A slash puts it in a folder.",
+  "La note n’a pas été créée": "The note wasn’t created",
+  "D’accord": "OK",
+  "Enregistré": "Saved",
+  "Créer": "Create",
+  "Supprimer « {0} » ?": "Delete “{0}”?",
+  "Elle ira dans le dossier .trash, à côté de tes notes.": "It will go to the .trash folder, next to your notes.",
+};
+const french = /^fr\b/i.test(navigator.language);
+const t = (text, value) => (french ? text : EN[text] ?? text).replace("{0}", () => value);
+if (!french) {
+  document.documentElement.lang = "en";
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const node = walk.currentNode, text = node.data.trim(); if (EN[text]) node.data = node.data.replace(text, EN[text]); }
+  for (const element of document.querySelectorAll("[aria-label], [placeholder], [title]")) for (const name of ["aria-label", "placeholder", "title"]) if (element.hasAttribute(name)) element.setAttribute(name, t(element.getAttribute(name)));
+}
+
 let token = localStorage.getItem("den-token") ?? "";
 let graph = { notes: [], links: [] };
 let open = null, saved = "";
 
 async function api(path, method = "GET", body) {
   const response = await fetch("/api/" + path, { method, headers: { Authorization: "Bearer " + token }, body: body && JSON.stringify(body) });
-  if (response.status === 401) { $("lock").hidden = false; $("token").focus(); throw new Error("Ce jeton n’est pas le bon."); }
+  if (response.status === 401) { $("lock").hidden = false; $("token").focus(); throw new Error(t("Ce jeton n’est pas le bon.")); }
   const json = await response.json();
   if (!response.ok) throw new Error(json.error);
   return json;
@@ -149,9 +196,9 @@ async function list() {
   const query = $("search").value.trim();
   const items = query ? await api("search?q=" + encodeURIComponent(query)) : graph.notes.map((name) => ({ name }));
   if (query !== $("search").value.trim()) return; // une frappe plus récente a pris la suite
-  $("label").textContent = query ? (items.length ? "Résultats" : "") : "Notes";
+  $("label").textContent = query ? (items.length ? t("Résultats") : "") : "Notes";
   $("list").replaceChildren(...items.map((n) => row(n.name, n.excerpt)));
-  if (!items.length) { const p = document.createElement("p"); p.className = "none"; p.textContent = query ? "Aucune note ne parle de ça." : "Aucune note pour l’instant."; $("list").append(p); }
+  if (!items.length) { const p = document.createElement("p"); p.className = "none"; p.textContent = query ? t("Aucune note ne parle de ça.") : t("Aucune note pour l’instant."); $("list").append(p); }
   $("count").textContent = graph.notes.length || "";
   $("map").classList.toggle("on", open === null);
 }
@@ -174,7 +221,7 @@ function ask({ title, text, yes, danger, input }) {
 $("ask-no").onclick = () => $("ask").close();
 
 const dirty = () => open !== null && $("text").value !== saved;
-const leave = async () => !dirty() || (await ask({ title: "Quitter sans enregistrer ?", text: "Tes changements dans cette note seront perdus.", yes: "Quitter", danger: true }));
+const leave = async () => !dirty() || (await ask({ title: t("Quitter sans enregistrer ?"), text: t("Tes changements dans cette note seront perdus."), yes: t("Quitter"), danger: true }));
 
 function say(text, bad) { $("message").textContent = text; $("message").classList.toggle("bad", !!bad); }
 
@@ -198,7 +245,7 @@ async function show(name) {
   say("");
   $("save").disabled = true;
   const cites = [...new Set(graph.links.filter(([from]) => from === open).map(([, to]) => to))];
-  $("links").replaceChildren(...(cites.length ? [chips("Cite", cites)] : []), ...(note.linkedFrom.length ? [chips("Cité par", note.linkedFrom)] : []));
+  $("links").replaceChildren(...(cites.length ? [chips(t("Cite"), cites)] : []), ...(note.linkedFrom.length ? [chips(t("Cité par"), note.linkedFrom)] : []));
   $("links").hidden = !$("links").children.length;
   $("editor").hidden = false;
   document.body.classList.add("reading");
@@ -298,23 +345,23 @@ $("text").oninput = () => { $("save").disabled = !dirty(); say(""); };
 $("new").onclick = async () => {
   if (!(await leave())) return;
   saved = $("text").value;
-  const name = await ask({ title: "Nouvelle note", text: "Une barre oblique la range dans un dossier.", yes: "Créer", input: true });
+  const name = await ask({ title: t("Nouvelle note"), text: t("Une barre oblique la range dans un dossier."), yes: t("Créer"), input: true });
   if (!name) return;
-  try { await api(named(name)); } catch { try { await api(named(name), "PUT", { text: "" }); } catch (e) { return ask({ title: "La note n’a pas été créée", text: e.message, yes: "D’accord" }); } }
+  try { await api(named(name)); } catch { try { await api(named(name), "PUT", { text: "" }); } catch (e) { return ask({ title: t("La note n’a pas été créée"), text: e.message, yes: t("D’accord") }); } }
   await load();
   await show(name);
   $("text").focus();
 };
 async function save() {
   if (!dirty()) return;
-  try { await api(named(open), "PUT", { text: $("text").value }); saved = $("text").value; await load(); await show(open); say("Enregistré"); }
+  try { await api(named(open), "PUT", { text: $("text").value }); saved = $("text").value; await load(); await show(open); say(t("Enregistré")); }
   catch (e) { say(e.message, true); }
 }
 $("save").onclick = save;
 onkeydown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s" && open !== null) { e.preventDefault(); save(); } };
 onbeforeunload = (e) => { if (dirty()) e.preventDefault(); };
 $("delete").onclick = async () => {
-  if (!(await ask({ title: `Supprimer « ${short(open)} » ?`, text: "Elle ira dans le dossier .trash, à côté de tes notes.", yes: "Supprimer", danger: true }))) return;
+  if (!(await ask({ title: t("Supprimer « {0} » ?", short(open)), text: t("Elle ira dans le dossier .trash, à côté de tes notes."), yes: t("Supprimer"), danger: true }))) return;
   await api(named(open), "DELETE");
   await load();
   close();
