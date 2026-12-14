@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff7a59?style=flat-square" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/Rust-634%20KB-ffc05c?style=flat-square" alt="A 634 KB Rust program">
-  <img src="https://img.shields.io/badge/RAM-~3%20MB-5fd6a0?style=flat-square" alt="About 3 MB of memory">
-  <img src="https://img.shields.io/badge/status-early-8aa4ff?style=flat-square" alt="Early stage">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-18181c?style=flat-square&labelColor=35353b" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Rust-674%20KB-18181c?style=flat-square&labelColor=35353b" alt="A 674 KB Rust program">
+  <img src="https://img.shields.io/badge/RAM-~3%20MB-18181c?style=flat-square&labelColor=35353b" alt="About 3 MB of memory">
+  <img src="https://img.shields.io/badge/status-early-18181c?style=flat-square&labelColor=35353b" alt="Early stage">
 </p>
 
 <p align="center">
@@ -24,12 +24,12 @@ A **den** is where your [Poks](https://github.com/open-pokko/open-pokko) keep wh
 Think of a small Obsidian made for agents, and small enough to forget it is running on your homelab.
 
 <p align="center">
-  <img src="docs/ui.png" alt="The Den web page: the list of notes and the map of how they link" width="100%">
+  <img src="docs/ui.png" alt="The Den web page: the list of notes and the map of how they link, with one note and its neighbours highlighted" width="100%">
 </p>
 
 | | |
 |---|---|
-| Program | 634 KB, one file (1.2 MB Docker image) |
+| Program | 674 KB, one file (1.2 MB Docker image) |
 | Memory used | about 3 MB idle, 5 MB with 1,000 notes |
 | Database | none: your notes are Markdown files in a folder |
 | Search in 1,000 notes | about 10 ms |
@@ -50,7 +50,7 @@ cargo build --release
 DEN_DIR=~/den ./target/release/pokko-den     # makes a token in ~/den/.token
 ```
 
-Open <http://localhost:7777> and paste the token. You get your notes, a search box and a map of how they link.
+Open <http://localhost:7777> and paste the token. You get your notes, a search box and a map of how they link. Point at a note to see its neighbours, click to read and edit it.
 
 ## Connect your Poks
 

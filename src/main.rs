@@ -11,6 +11,7 @@ use tiny_http::{Header, Method, Request, Response, Server};
 use vault::Vault;
 
 const PAGE: &str = include_str!("ui.html");
+const FONT: &[u8] = include_bytes!("geist.woff2");
 const MAX_BODY: u64 = 1024 * 1024;
 
 struct Den {
@@ -125,9 +126,14 @@ fn serve(den: &Den, mut request: Request) {
         let page = Response::from_string(PAGE)
             .with_header(header("Content-Type", "text/html; charset=utf-8"))
             // The page only ever talks to this server, whatever a note contains.
-            .with_header(header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'"))
+            .with_header(header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'"))
             .with_header(header("Referrer-Policy", "no-referrer"));
         let _ = request.respond(page);
+        return;
+    }
+    if path == "/geist.woff2" && *request.method() == Method::Get {
+        let font = Response::from_data(FONT).with_header(header("Content-Type", "font/woff2")).with_header(header("Cache-Control", "max-age=31536000"));
+        let _ = request.respond(font);
         return;
     }
     if path == "/health" {
