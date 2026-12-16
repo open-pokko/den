@@ -43,7 +43,15 @@ echo "DEN_TOKEN=$(openssl rand -hex 24)" > .env
 docker compose up -d
 ```
 
-Or without:
+Or the ready-made image, without cloning anything:
+
+```sh
+docker run -d --name den --restart unless-stopped -p 127.0.0.1:7777:7777 \
+  -v den-notes:/notes -e DEN_TOKEN="$(openssl rand -hex 24)" ghcr.io/open-pokko/den
+docker inspect den --format '{{range .Config.Env}}{{println .}}{{end}}' | grep DEN_TOKEN   # your token
+```
+
+Or without Docker:
 
 ```sh
 cargo build --release
