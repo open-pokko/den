@@ -326,7 +326,7 @@ function draw() {
     if (all.length < 150 || (hover && lit(name))) { c.fillStyle = name === hover ? "#f4f4f5" : "#a1a1aa"; c.fillText(short(name), x, y + size + 16); }
   }
   c.globalAlpha = 1;
-  if (!all.length) { c.fillStyle = "#85858f"; c.font = "14px Geist, system-ui"; c.fillText("Aucune note pour l’instant.", w / 2, h / 2); }
+  if (!all.length) { c.fillStyle = "#85858f"; c.font = "14px Geist, system-ui"; c.fillText(t("Aucune note pour l’instant."), w / 2, h / 2); }
 }
 function under(e) {
   for (const [name, p] of points) if (Math.hypot(view.x + p.x * view.scale - e.offsetX, view.y + p.y * view.scale - e.offsetY) < 18) return name;

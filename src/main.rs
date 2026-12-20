@@ -184,3 +184,11 @@ fn main() {
         std::process::exit(1);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn what_is_written_on_the_map_is_translated() {
+        assert!(!super::PAGE.contains("fillText(\""), "a text drawn as it is stays in French for everyone");
+    }
+}
