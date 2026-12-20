@@ -157,6 +157,10 @@ impl Vault {
             return Err("the note is too long: split it into several linked notes".into());
         }
         let path = self.path(name)?;
+        // A file it cannot read looks like a missing note: writing would erase everything in it.
+        if path.is_file() && (fs::metadata(&path).map_or(0, |m| m.len()) > MAX_NOTE as u64 || fs::read_to_string(&path).is_err()) {
+            return Err(format!("the file \"{name}.md\" exists but cannot be read (over 256 KB, or not UTF-8): nothing was changed"));
+        }
         fs::create_dir_all(path.parent().expect("inside the vault")).map_err(|e| e.to_string())?;
         // Written aside then renamed: a power cut never leaves half a note.
         let draft = path.with_extension("md.tmp");
@@ -289,5 +293,19 @@ mod tests {
         v.delete("Sam").unwrap();
         assert!(v.read("Sam").is_err());
         assert_eq!(fs::read_dir(v.root.join(".trash")).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_note_it_cannot_read_is_never_overwritten() {
+        let v = vault("unreadable");
+        let long = "x".repeat(MAX_NOTE + 1);
+        fs::write(v.root.join("Journal.md"), &long).unwrap();
+        fs::write(v.root.join("Old.md"), b"caf\xe9").unwrap();
+        for name in ["Journal", "Old"] {
+            assert!(v.append(name, "- new line").is_err(), "{name}");
+            assert!(v.write(name, "new text").is_err(), "{name}");
+        }
+        assert_eq!(fs::read_to_string(v.root.join("Journal.md")).unwrap(), long);
+        assert_eq!(fs::read(v.root.join("Old.md")).unwrap(), b"caf\xe9");
     }
 }
