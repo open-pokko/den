@@ -7,7 +7,6 @@ description = "A shared memory for your Poks: plain Markdown notes, linked toget
 
 [dependencies]
 serde_json = "1"
-tiny_http = "0.12"
 
 [profile.release]
 opt-level = "z"
