@@ -86,9 +86,9 @@ fn body(request: &mut Request) -> Result<Value, String> {
 }
 
 /// The web page's API.
-fn api(vault: &Vault, request: &mut Request, path: &str, url: &str) -> Result<Value, (u16, String)> {
+fn api(vault: &Vault, method: &Method, sent: &Value, path: &str, url: &str) -> Result<Value, (u16, String)> {
     let bad = |e: String| (400, e);
-    Ok(match (request.method(), path) {
+    Ok(match (method, path) {
         (Method::Get, "/api/graph") => {
             let notes = vault.all();
             let edges: Vec<Value> = notes
@@ -104,7 +104,6 @@ fn api(vault: &Vault, request: &mut Request, path: &str, url: &str) -> Result<Va
         }
         (Method::Put, "/api/note") => {
             let name = query(url, "name");
-            let sent = body(request).map_err(bad)?;
             json!({ "name": vault.write(&name, sent["text"].as_str().ok_or_else(|| bad("missing text".into()))?).map_err(bad)? })
         }
         (Method::Delete, "/api/note") => {
@@ -160,7 +159,13 @@ fn serve(den: &Den, mut request: Request) {
             }
         };
     }
-    let result = api(&den.vault.lock().unwrap_or_else(|p| p.into_inner()), &mut request, &path, &url);
+    // The whole request first, then the notes: a slow client keeps nobody waiting.
+    let method = request.method().clone();
+    let sent = match if method == Method::Put { body(&mut request) } else { Ok(Value::Null) } {
+        Ok(sent) => sent,
+        Err(e) => return reply(request, 400, json!({ "error": e })),
+    };
+    let result = api(&den.vault.lock().unwrap_or_else(|p| p.into_inner()), &method, &sent, &path, &url);
     match result {
         Ok(value) => reply(request, 200, value),
         Err((status, error)) => reply(request, status, json!({ "error": error })),
