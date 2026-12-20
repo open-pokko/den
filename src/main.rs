@@ -97,6 +97,10 @@ fn api(vault: &Vault, method: &str, sent: &Value, path: &str, url: &str) -> Resu
         }
         ("PUT", "/api/note") => {
             let name = query(url, "name");
+            // "was": the text the page started from. A Pok may have added a line since: saving would erase it.
+            if sent["was"].as_str().is_some_and(|was| vault.read(&name).is_ok_and(|(note, _)| note.text != was)) {
+                return Err((409, "the note has changed since it was opened".into()));
+            }
             json!({ "name": vault.write(&name, sent["text"].as_str().ok_or_else(|| bad("missing text".into()))?).map_err(bad)? })
         }
         ("DELETE", "/api/note") => {

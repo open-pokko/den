@@ -73,6 +73,18 @@ fn a_slow_save_does_not_block_the_others() {
     assert_eq!(den.ask("GET", "/api/search?q=hello", "").0, 200);
 }
 
+#[test]
+fn saving_the_page_keeps_what_a_pok_added_meanwhile() {
+    let den = den("conflict");
+    let add = |text: &str| den.ask("POST", "/mcp", &format!("{{\"id\":1,\"method\":\"tools/call\",\"params\":{{\"name\":\"remember\",\"arguments\":{{\"name\":\"Sam\",\"text\":\"{text}\"}}}}}}"));
+    add("one");
+    add("two"); // after the page was opened on "one"
+    assert_eq!(den.ask("PUT", "/api/note?name=Sam", r#"{"text":"one, corrected\n","was":"one\n"}"#).0, 409);
+    assert!(den.ask("GET", "/api/note?name=Sam", "").1.contains("two"));
+    assert_eq!(den.ask("PUT", "/api/note?name=Sam", r#"{"text":"all corrected\n","was":"one\ntwo\n"}"#).0, 200);
+    assert_eq!(den.ask("PUT", "/api/note?name=New", r#"{"text":"hello","was":""}"#).0, 200);
+}
+
 /// What a client without the password can do: nothing that others would notice.
 #[test]
 fn strangers_cannot_stop_it() {

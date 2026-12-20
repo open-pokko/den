@@ -145,6 +145,7 @@ const EN = {
   "La note n’a pas été créée": "The note wasn’t created",
   "D’accord": "OK",
   "Enregistré": "Saved",
+  "La note a changé : copie ton texte et rouvre-la.": "The note has changed: copy your text and open it again.",
   "Créer": "Create",
   "Supprimer « {0} » ?": "Delete “{0}”?",
   "Elle ira dans le dossier .trash, à côté de tes notes.": "It will go to the .trash folder, next to your notes.",
@@ -160,11 +161,12 @@ if (!french) {
 
 let token = localStorage.getItem("den-token") ?? "";
 let graph = { notes: [], links: [] };
-let open = null, saved = "";
+let open = null, saved = "", original = "";
 
 async function api(path, method = "GET", body) {
   const response = await fetch("/api/" + path, { method, headers: { Authorization: "Bearer " + token }, body: body && JSON.stringify(body) });
   if (response.status === 401) { $("lock").hidden = false; $("token").focus(); throw new Error(t("Ce jeton n’est pas le bon.")); }
+  if (response.status === 409) throw new Error(t("La note a changé : copie ton texte et rouvre-la."));
   const json = await response.json();
   if (!response.ok) throw new Error(json.error);
   return json;
@@ -239,7 +241,7 @@ async function show(name) {
   const path = document.createElement("span");
   path.textContent = folder(open) && folder(open) + " / ";
   $("title").replaceChildren(path, short(open));
-  $("text").value = note.text;
+  $("text").value = original = note.text;
   saved = $("text").value;
   $("text").scrollTop = 0;
   say("");
@@ -354,7 +356,7 @@ $("new").onclick = async () => {
 };
 async function save() {
   if (!dirty()) return;
-  try { await api(named(open), "PUT", { text: $("text").value }); saved = $("text").value; await load(); await show(open); say(t("Enregistré")); }
+  try { await api(named(open), "PUT", { text: $("text").value, was: original }); saved = $("text").value; await load(); await show(open); say(t("Enregistré")); }
   catch (e) { say(e.message, true); }
 }
 $("save").onclick = save;
