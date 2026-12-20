@@ -94,9 +94,9 @@ impl Vault {
         Ok(Self { root: root.to_path_buf() })
     }
 
-    /// Where a note lives. Refuses to go through a symbolic link: it could lead anywhere.
+    /// Where a note lives, for a name from `clean_name` or from the folder itself.
+    /// Refuses to go through a symbolic link: it could lead anywhere.
     fn path(&self, name: &str) -> Result<PathBuf, String> {
-        let name = clean_name(name)?;
         let mut path = self.root.clone();
         let parts: Vec<&str> = name.split('/').collect();
         for (i, part) in parts.iter().enumerate() {
@@ -110,11 +110,15 @@ impl Vault {
 
     /// The note to change, found the way read() finds it: this file, or a note a link would lead to, or a new one.
     fn target(&self, name: &str) -> Result<String, String> {
-        let exact = clean_name(name)?;
-        if self.path(&exact)?.exists() {
-            return Ok(exact);
+        let exact = clean_name(name);
+        if let Ok(exact) = &exact {
+            if self.path(exact)?.exists() {
+                return Ok(exact.clone());
+            }
         }
-        Ok(resolve(&exact, self.all().keys()).cloned().unwrap_or(exact))
+        let wanted = exact.as_deref().unwrap_or(name.trim());
+        // A name Den would not choose itself ("Why?") is fine when the file is already there.
+        resolve(wanted, self.all().keys()).cloned().map_or(exact, Ok)
     }
 
     /// Every note, by name.
@@ -152,7 +156,8 @@ impl Vault {
     /// The note itself, found like a link would find it.
     pub fn read(&self, name: &str) -> Result<(Note, Vec<String>), String> {
         let mut notes = self.all();
-        let found = resolve(name.trim(), notes.keys()).cloned().ok_or_else(|| format!("no note called \"{name}\""))?;
+        let name = name.trim();
+        let found = resolve(name.strip_suffix(".md").unwrap_or(name), notes.keys()).cloned().ok_or_else(|| format!("no note called \"{name}\""))?;
         let backlinks = notes
             .values()
             .filter(|n| n.name != found && links(&n.text).iter().any(|l| resolve(l, notes.keys()) == Some(&found)))
@@ -165,7 +170,8 @@ impl Vault {
         if text.len() > MAX_NOTE {
             return Err("the note is too long: split it into several linked notes".into());
         }
-        let path = self.path(name)?;
+        let name = self.target(name)?;
+        let path = self.path(&name)?;
         // A file it cannot read looks like a missing note: writing would erase everything in it.
         if path.is_file() && (fs::metadata(&path).map_or(0, |m| m.len()) > MAX_NOTE as u64 || fs::read_to_string(&path).is_err()) {
             return Err(format!("the file \"{name}.md\" exists but cannot be read (over 256 KB, or not UTF-8): nothing was changed"));
@@ -176,7 +182,7 @@ impl Vault {
         let mut file = fs::File::create(&draft).map_err(|e| e.to_string())?;
         file.write_all(text.as_bytes()).and_then(|_| file.sync_all()).map_err(|e| e.to_string())?;
         fs::rename(&draft, &path).map_err(|e| e.to_string())?;
-        clean_name(name)
+        Ok(name)
     }
 
     pub fn append(&self, name: &str, addition: &str) -> Result<String, String> {
@@ -193,14 +199,15 @@ impl Vault {
 
     /// Deleted notes go to .trash, nothing is lost for good.
     pub fn delete(&self, name: &str) -> Result<(), String> {
-        let path = self.path(name)?;
+        let name = self.target(name)?;
+        let path = self.path(&name)?;
         if !path.is_file() {
             return Err(format!("no note called \"{name}\""));
         }
         let trash = self.root.join(".trash");
         fs::create_dir_all(&trash).map_err(|e| e.to_string())?;
         let stamp = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
-        fs::rename(&path, trash.join(format!("{stamp}-{}.md", clean_name(name)?.replace('/', "-")))).map_err(|e| e.to_string())
+        fs::rename(&path, trash.join(format!("{stamp}-{}.md", name.replace('/', "-")))).map_err(|e| e.to_string())
     }
 
     /// Notes containing the words, best first. A word in the title counts much more.
@@ -311,6 +318,27 @@ mod tests {
         }
         assert_eq!(v.read("projects/Pokko").unwrap().0.text, "first\nmore\nmore\nmore\nmore\n");
         assert_eq!(v.all().len(), 1);
+    }
+
+    #[test]
+    fn a_note_is_rewritten_and_deleted_by_the_names_it_is_read_by() {
+        let v = vault("short");
+        v.write("projects/Pokko", "old").unwrap();
+        fs::write(v.root.join("Why?.md"), "made by hand").unwrap();
+        for (name, full) in [("pokko", "projects/Pokko"), ("Pokko.md", "projects/Pokko"), ("why?", "Why?")] {
+            assert_eq!(v.read(name).unwrap().0.name, full);
+            assert_eq!(v.write(name, "new").unwrap(), full);
+            assert_eq!(v.read(full).unwrap().0.text, "new");
+        }
+        assert_eq!(v.all().len(), 2);
+        // The exact name always wins.
+        assert_eq!(v.write("archive/Pokko", "other").unwrap(), "archive/Pokko");
+        v.delete("projects/Pokko").unwrap();
+        v.delete("pokko").unwrap();
+        v.delete("Why?").unwrap();
+        assert!(v.all().is_empty());
+        assert!(v.delete("pokko").is_err());
+        assert!(v.write("../Why?", "x").is_err());
     }
 
     #[test]
