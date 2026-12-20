@@ -1,6 +1,6 @@
 //! The notes: Markdown files in one folder. The files are the only truth, there is no database.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -74,20 +74,28 @@ pub fn links(text: &str) -> Vec<String> {
     found
 }
 
-/// A link points to a note by its full name or just its last part, whatever the case.
-pub fn resolve<'a>(link: &str, names: impl Iterator<Item = &'a String>) -> Option<&'a String> {
-    let wanted = fold(link);
-    let mut by_end = None;
-    for name in names {
-        let folded = fold(name);
-        if folded == wanted {
-            return Some(name);
+/// Every note by the ways a link can write it, prepared once: a big den has thousands of links to follow.
+pub struct Names<'a> {
+    full: HashMap<String, &'a String>,
+    end: HashMap<String, &'a String>,
+}
+
+impl<'a> Names<'a> {
+    pub fn new(notes: &'a BTreeMap<String, Note>) -> Self {
+        let mut names = Self { full: HashMap::new(), end: HashMap::new() };
+        for name in notes.keys() {
+            let folded = fold(name);
+            names.end.entry(folded.rsplit('/').next().unwrap_or("").to_string()).or_insert(name);
+            names.full.entry(folded).or_insert(name);
         }
-        if by_end.is_none() && folded.rsplit('/').next() == Some(wanted.as_str()) {
-            by_end = Some(name);
-        }
+        names
     }
-    by_end
+
+    /// A link points to a note by its full name or just its last part, whatever the case.
+    pub fn find(&self, link: &str) -> Option<&'a String> {
+        let wanted = fold(link);
+        self.full.get(&wanted).or_else(|| self.end.get(&wanted)).copied()
+    }
 }
 
 impl Vault {
@@ -120,7 +128,7 @@ impl Vault {
         }
         let wanted = exact.as_deref().unwrap_or(name.trim());
         // A name Den would not choose itself ("Why?") is fine when the file is already there.
-        resolve(wanted, self.all().keys()).cloned().map_or(exact, Ok)
+        Names::new(&self.all()).find(wanted).cloned().map_or(exact, Ok)
     }
 
     /// Every note, by name.
@@ -158,11 +166,12 @@ impl Vault {
     /// The note itself, found like a link would find it.
     pub fn read(&self, name: &str) -> Result<(Note, Vec<String>), String> {
         let mut notes = self.all();
+        let names = Names::new(&notes);
         let name = name.trim();
-        let found = resolve(name.strip_suffix(".md").unwrap_or(name), notes.keys()).cloned().ok_or_else(|| format!("no note called \"{name}\""))?;
+        let found = names.find(name.strip_suffix(".md").unwrap_or(name)).cloned().ok_or_else(|| format!("no note called \"{name}\""))?;
         let backlinks = notes
             .values()
-            .filter(|n| n.name != found && links(&n.text).iter().any(|l| resolve(l, notes.keys()) == Some(&found)))
+            .filter(|n| n.name != found && links(&n.text).iter().any(|l| names.find(l) == Some(&found)))
             .map(|n| n.name.clone())
             .collect();
         Ok((notes.remove(&found).expect("just found"), backlinks))
@@ -287,6 +296,18 @@ mod tests {
         let (note, backlinks) = v.read("pokko").unwrap();
         assert_eq!(note.name, "projects/Pokko");
         assert_eq!(backlinks, ["people/Sam"]);
+    }
+
+    #[test]
+    fn a_big_den_is_read_quickly() {
+        let v = vault("big");
+        for i in 0..4000 {
+            let text: String = (1..=8).map(|k| format!("[[Note {}]] ", (i * 7 + k) % 4000)).collect();
+            fs::write(v.root.join(format!("Note {i}.md")), text).unwrap();
+        }
+        let started = std::time::Instant::now();
+        assert_eq!(v.read("note 8").unwrap().1.len(), 8);
+        assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
     }
 
     #[test]

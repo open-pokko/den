@@ -83,9 +83,10 @@ fn api(vault: &Vault, method: &str, sent: &Value, path: &str, url: &str) -> Resu
     Ok(match (method, path) {
         ("GET", "/api/graph") => {
             let notes = vault.all();
+            let names = vault::Names::new(&notes);
             let edges: Vec<Value> = notes
                 .values()
-                .flat_map(|n| vault::links(&n.text).into_iter().filter_map(|l| vault::resolve(&l, notes.keys()).filter(|t| **t != n.name).map(|t| json!([n.name, t]))).collect::<Vec<_>>())
+                .flat_map(|n| vault::links(&n.text).into_iter().filter_map(|l| names.find(&l).filter(|t| **t != n.name).map(|t| json!([n.name, t]))).collect::<Vec<_>>())
                 .collect();
             json!({ "notes": notes.keys().collect::<Vec<_>>(), "links": edges })
         }
