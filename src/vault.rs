@@ -108,6 +108,15 @@ impl Vault {
         Ok(path)
     }
 
+    /// The note to change, found the way read() finds it: this file, or a note a link would lead to, or a new one.
+    fn target(&self, name: &str) -> Result<String, String> {
+        let exact = clean_name(name)?;
+        if self.path(&exact)?.exists() {
+            return Ok(exact);
+        }
+        Ok(resolve(&exact, self.all().keys()).cloned().unwrap_or(exact))
+    }
+
     /// Every note, by name.
     pub fn all(&self) -> BTreeMap<String, Note> {
         let mut notes = BTreeMap::new();
@@ -171,11 +180,9 @@ impl Vault {
     }
 
     pub fn append(&self, name: &str, addition: &str) -> Result<String, String> {
-        let existing = self.read(name).ok().map(|(note, _)| note);
-        let (target, mut text) = match existing {
-            Some(note) => (note.name, note.text),
-            None => (clean_name(name)?, String::new()),
-        };
+        let target = self.target(name)?;
+        // A file it cannot read counts as empty here: write() then refuses to touch it.
+        let mut text = fs::read_to_string(self.path(&target)?).unwrap_or_default();
         if !text.is_empty() && !text.ends_with('\n') {
             text.push('\n');
         }
@@ -293,6 +300,17 @@ mod tests {
         v.delete("Sam").unwrap();
         assert!(v.read("Sam").is_err());
         assert_eq!(fs::read_dir(v.root.join(".trash")).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn adding_to_a_note_keeps_what_it_said_however_it_is_named() {
+        let v = vault("names");
+        v.append("projects/Pokko", "first").unwrap();
+        for name in ["projects/Pokko.md", "projects / Pokko", "pokko.md", " POKKO "] {
+            assert_eq!(v.append(name, "more").unwrap(), "projects/Pokko", "{name}");
+        }
+        assert_eq!(v.read("projects/Pokko").unwrap().0.text, "first\nmore\nmore\nmore\nmore\n");
+        assert_eq!(v.all().len(), 1);
     }
 
     #[test]
