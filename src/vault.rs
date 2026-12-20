@@ -223,7 +223,12 @@ impl Vault {
 
     /// Notes containing the words, best first. A word in the title counts much more.
     pub fn search(&self, query: &str, limit: usize) -> Vec<Hit> {
-        let words: Vec<String> = fold(query).split_whitespace().filter(|w| w.chars().count() > 1).map(String::from).collect();
+        // "Sam?" or (Sam) looks for Sam, but "C++" keeps its signs.
+        let bare = |word: &str| {
+            let letters = word.trim_matches(|c: char| !c.is_alphanumeric());
+            if letters.chars().count() > 1 { letters } else { word }.to_string()
+        };
+        let words: Vec<String> = fold(query).split_whitespace().map(bare).filter(|w| w.chars().count() > 1).collect();
         if words.is_empty() {
             return Vec::new();
         }
@@ -319,6 +324,15 @@ mod tests {
         let names: Vec<String> = v.search("ecole", 10).into_iter().map(|h| h.name).collect();
         assert_eq!(names, ["École", "Journal"]);
         assert!(v.search("  ", 10).is_empty());
+    }
+
+    #[test]
+    fn search_ignores_the_punctuation_around_a_word() {
+        let v = vault("punctuation");
+        v.write("Sam", "Aime le café et C++.").unwrap();
+        for query in ["\"Sam\"", "Qui est Sam ?", "Sam?", "(café)", "C++"] {
+            assert_eq!(v.search(query, 10).len(), 1, "{query}");
+        }
     }
 
     #[test]
