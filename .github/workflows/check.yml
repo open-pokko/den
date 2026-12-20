@@ -46,5 +46,5 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/open-pokko/denatest
+            ghcr.io/open-pokko/den:latest
             ghcr.io/open-pokko/den:${{ github.sha }}
