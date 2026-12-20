@@ -2,7 +2,7 @@
 name = "pokko-den"
 version = "0.1.0"
 edition = "2021"
-license = "MIT"
+license = "LicenseRef-MITNC-1.0"
 description = "A shared memory for your Poks: plain Markdown notes, linked together"
 
 [dependencies]
