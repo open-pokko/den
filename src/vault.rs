@@ -42,6 +42,8 @@ pub fn clean_name(name: &str) -> Result<String, String> {
 /// Lower case without accents, so that "ecole" finds "École".
 fn fold(text: &str) -> String {
     text.chars()
+        // A file made on a Mac often writes "é" as "e" followed by its accent.
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
         .flat_map(char::to_lowercase)
         .map(|c| match c {
             'à' | 'â' | 'ä' | 'á' => 'a',
@@ -296,6 +298,16 @@ mod tests {
         let names: Vec<String> = v.search("ecole", 10).into_iter().map(|h| h.name).collect();
         assert_eq!(names, ["École", "Journal"]);
         assert!(v.search("  ", 10).is_empty());
+    }
+
+    #[test]
+    fn accents_written_in_two_characters_are_the_same_accents() {
+        let v = vault("mac");
+        fs::write(v.root.join("E\u{301}cole.md"), "De\u{301}but le 4.").unwrap();
+        assert_eq!(v.read("École").unwrap().0.text, "De\u{301}but le 4.");
+        assert_eq!(v.search("début", 10).len(), 1);
+        v.append("École", "Fin le 9.").unwrap();
+        assert_eq!(v.all().len(), 1);
     }
 
     #[test]
